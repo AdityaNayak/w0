@@ -49,21 +49,22 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 1.5rem;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 5rem;
     }
     
     main {
       max-width: 32rem;
       width: 100%;
       padding: 0 1rem;
+      text-align: right;
     }
     
     .space-y-16 {
       display: flex;
       flex-direction: column;
-      gap: 8rem;
+      gap: 4rem;
     }
     
     .space-y-2 {
@@ -73,21 +74,29 @@
     }
     
     header p {
-      font-size: 1.75rem;
+      font-size: 1rem;
       color: var(--text-gray-600);
       font-weight: 300;
     }
     
     h1 {
-      font-size: 3.5rem;
+      font-size: 1.75rem;
       font-weight: 800;
       line-height: 1;
     }
     
-    section p {
-      font-size: 1.5rem;
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 300;
+      color: var(--text-gray-600);
+      line-height: 1.2;
+      color: #999999;
+    }
+    
+    section a {
+      font-size: 1.1rem;
       text-decoration: none;
-      color: var(--text-gray-700);
+      color: var(--text-gray-900);
       font-weight: 300;
     }
     
@@ -97,13 +106,14 @@
     
     footer {
       display: flex;
-      align-items: center;
-      color: var(--text-gray-500);
+      flex-direction: column;
+      align-items: flex-end;
+      color: var(--text-gray-600);
       font-weight: 300;
     }
     
     footer p {
-      margin-right: 0.5rem;
+      margin-bottom: 0.25rem;
     }
     
     footer a {
@@ -130,14 +140,12 @@
       <header class="space-y-2">
         <p>office of</p>
         <h1>aditya kumar n</h1>
+        <h2>exploring dharma in action</h2>
       </header>
       
-      <section>
-        <p>public@adityanayak.com</p>
-      </section>
       
       <footer>
-        <p>emails are PGP signed:</p>
+        <p>some emails are PGP signed:</p>
         <a href="/ofcakn_pub.asc">
           public key
           <svg xmlns="http://www.w3.org/2000/svg" class="external-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
