@@ -1195,21 +1195,63 @@
       }
 
       /* =========================================================
-         URL Hash Protocol (Compact Base36 UTC Epoch Minutes)
+         URL Hash Protocol (Ultra-Short Base62 Delta + Legacy Base36)
          ========================================================= */
+      const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const EPOCH_2026_MIN = Math.floor(Date.UTC(2026, 0, 1, 0, 0, 0) / 60000);
+
+      function toB62(num) {
+        if (!Number.isInteger(num) || num < 0) return '';
+        if (num === 0) return '0';
+        let n = num;
+        let out = '';
+        while (n > 0) {
+          out = B62[n % 62] + out;
+          n = Math.floor(n / 62);
+        }
+        return out;
+      }
+
+      function fromB62(str) {
+        if (!str || !/^[0-9a-zA-Z]+$/.test(str)) return NaN;
+        let n = 0;
+        for (let i = 0; i < str.length; i++) {
+          const idx = B62.indexOf(str[i]);
+          if (idx === -1) return NaN;
+          n = n * 62 + idx;
+        }
+        return n;
+      }
+
       function encodeHash({ slotsMin, duration, hostTz, title }) {
         const sorted = Array.from(new Set(slotsMin)).sort((a, b) => a - b);
-        const parts = [`s=${sorted.map(m => m.toString(36)).join(',')}`];
+        const canUseShort =
+          sorted.length > 0 &&
+          sorted.every(m => m >= EPOCH_2026_MIN && (m - EPOCH_2026_MIN) % 15 === 0);
+
+        const extras = [];
         if (duration && duration !== DEFAULT_DURATION) {
-          parts.push(`d=${duration}`);
+          extras.push(`d=${duration}`);
         }
         if (hostTz && hostTz !== DEFAULT_HOST_TZ) {
-          parts.push(`z=${encodeURIComponent(hostTz)}`);
+          extras.push(`z=${encodeURIComponent(hostTz)}`);
         }
         const cleanTitle = (title || '').trim().slice(0, 80);
         if (cleanTitle) {
-          parts.push(`n=${encodeURIComponent(cleanTitle)}`);
+          extras.push(`n=${encodeURIComponent(cleanTitle)}`);
         }
+
+        if (canUseShort) {
+          const units = sorted.map(m => (m - EPOCH_2026_MIN) / 15);
+          const encoded = [toB62(units[0])];
+          for (let i = 1; i < units.length; i++) {
+            encoded.push(toB62(units[i] - units[i - 1]));
+          }
+          const base = encoded.join('-');
+          return '#' + (extras.length ? `${base}~${extras.join('&')}` : base);
+        }
+
+        const parts = [`s=${sorted.map(m => m.toString(36)).join(',')}`, ...extras];
         return '#' + parts.join('&');
       }
 
@@ -1217,21 +1259,52 @@
         const clean = (rawHash || '').replace(/^#/, '').trim();
         if (!clean) return { mode: 'compose' };
 
-        const params = new URLSearchParams(clean);
-        const sRaw = params.get('s');
-        if (!sRaw) return { mode: 'guest', invalid: true };
+        let slotsMin = [];
+        let params;
 
-        const tokens = sRaw.split(',').filter(Boolean);
-        if (!tokens.length) return { mode: 'guest', invalid: true };
+        if (/^s=/.test(clean) || clean.includes('&s=')) {
+          /* Legacy #s=b36,b36&d=... format */
+          params = new URLSearchParams(clean);
+          const sRaw = params.get('s');
+          if (!sRaw) return { mode: 'guest', invalid: true };
+          const tokens = sRaw.split(',').filter(Boolean);
+          if (!tokens.length) return { mode: 'guest', invalid: true };
+          for (const tok of tokens) {
+            if (!/^[0-9a-z]+$/i.test(tok)) return { mode: 'guest', invalid: true };
+            const val = parseInt(tok, 36);
+            if (!Number.isFinite(val) || val < MIN_VALID_EPOCH_MIN || val > MAX_VALID_EPOCH_MIN) {
+              return { mode: 'guest', invalid: true };
+            }
+            slotsMin.push(val);
+          }
+        } else {
+          /* Ultra-short #<b62>-<delta>...[~d=...&z=...&n=...] format */
+          const tildeIdx = clean.indexOf('~');
+          const slotPart = tildeIdx === -1 ? clean : clean.slice(0, tildeIdx);
+          const extraPart = tildeIdx === -1 ? '' : clean.slice(tildeIdx + 1);
+          params = new URLSearchParams(extraPart);
 
-        const slotsMin = [];
-        for (const tok of tokens) {
-          if (!/^[0-9a-z]+$/i.test(tok)) return { mode: 'guest', invalid: true };
-          const val = parseInt(tok, 36);
-          if (!Number.isFinite(val) || val < MIN_VALID_EPOCH_MIN || val > MAX_VALID_EPOCH_MIN) {
+          const tokens = slotPart.split('-').filter(Boolean);
+          if (!tokens.length) return { mode: 'guest', invalid: true };
+
+          let accUnit = fromB62(tokens[0]);
+          if (!Number.isFinite(accUnit)) return { mode: 'guest', invalid: true };
+          const firstMin = EPOCH_2026_MIN + accUnit * 15;
+          if (firstMin < MIN_VALID_EPOCH_MIN || firstMin > MAX_VALID_EPOCH_MIN) {
             return { mode: 'guest', invalid: true };
           }
-          slotsMin.push(val);
+          slotsMin.push(firstMin);
+
+          for (let i = 1; i < tokens.length; i++) {
+            const delta = fromB62(tokens[i]);
+            if (!Number.isFinite(delta) || delta <= 0) return { mode: 'guest', invalid: true };
+            accUnit += delta;
+            const val = EPOCH_2026_MIN + accUnit * 15;
+            if (val < MIN_VALID_EPOCH_MIN || val > MAX_VALID_EPOCH_MIN) {
+              return { mode: 'guest', invalid: true };
+            }
+            slotsMin.push(val);
+          }
         }
 
         const uniqueSorted = Array.from(new Set(slotsMin)).sort((a, b) => a - b);
