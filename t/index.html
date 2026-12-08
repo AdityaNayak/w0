@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>times with aditya</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%239A5B3E' stroke-width='2.2'/%3E%3Cpath d='M16 10v6l4 2.5' fill='none' stroke='%239A5B3E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%232563EB' stroke-width='2.2'/%3E%3Cpath d='M16 10v6l4 2.5' fill='none' stroke='%232563EB' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* Day: Washi & Sumi */
-      --ground: #F4F1EA;
-      --surface: #EBE6DC;
-      --surface-hover: #E2DCD0;
-      --ink: #1E1D1A;
-      --muted: #65625A;
-      --accent: #9A5B3E;
-      --accent-soft: rgba(154, 91, 62, 0.13);
-      --accent-ink: #F4F1EA;
-      --scrim: rgba(30, 29, 26, 0.32);
+      /* Day: matches adityanayak.com (#ffffff / #1a1a1a / #666666 / #2563eb) */
+      --ground: #FFFFFF;
+      --surface: #F5F5F5;
+      --surface-hover: #EAEAEA;
+      --ink: #1A1A1A;
+      --muted: #666666;
+      --accent: #2563EB;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --accent-ink: #FFFFFF;
+      --scrim: rgba(26, 26, 26, 0.28);
 
       /* Typography */
       --font-serif: 'Newsreader', Georgia, serif;
@@ -47,28 +47,28 @@
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --ground: #0E110F;
-        --surface: #151A17;
-        --surface-hover: #1D2420;
-        --ink: #E5E3DD;
-        --muted: #939892;
-        --accent: #7FA388;
-        --accent-soft: rgba(127, 163, 136, 0.16);
-        --accent-ink: #0E110F;
-        --scrim: rgba(0, 0, 0, 0.54);
+        --ground: #111111;
+        --surface: #1C1C1C;
+        --surface-hover: #262626;
+        --ink: #F5F5F5;
+        --muted: #999999;
+        --accent: #3B82F6;
+        --accent-soft: rgba(59, 130, 246, 0.18);
+        --accent-ink: #FFFFFF;
+        --scrim: rgba(0, 0, 0, 0.56);
       }
     }
 
     :root[data-theme="dark"] {
-      --ground: #0E110F;
-      --surface: #151A17;
-      --surface-hover: #1D2420;
-      --ink: #E5E3DD;
-      --muted: #939892;
-      --accent: #7FA388;
-      --accent-soft: rgba(127, 163, 136, 0.16);
-      --accent-ink: #0E110F;
-      --scrim: rgba(0, 0, 0, 0.54);
+      --ground: #111111;
+      --surface: #1C1C1C;
+      --surface-hover: #262626;
+      --ink: #F5F5F5;
+      --muted: #999999;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --accent-ink: #FFFFFF;
+      --scrim: rgba(0, 0, 0, 0.56);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -457,6 +457,12 @@
       opacity: 1;
     }
 
+    .time-cell[aria-pressed="mixed"] {
+      background-color: var(--surface-hover);
+      color: var(--ink);
+      opacity: 1;
+    }
+
     .time-cell-main {
       font-size: 0.875rem;
       font-weight: 400;
@@ -493,6 +499,11 @@
       transform: scale(1);
     }
 
+    .time-cell[aria-pressed="mixed"] .time-cell-dot {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+
     /* Selected Chips */
     .chips-wrap {
       display: flex;
@@ -521,6 +532,17 @@
     .chip-x {
       color: var(--muted);
       display: inline-flex;
+    }
+
+    .chip--clear {
+      background-color: transparent;
+      color: var(--muted);
+      padding: 0 var(--space-3);
+    }
+
+    .chip--clear:hover {
+      background-color: var(--surface);
+      color: var(--ink);
     }
 
     /* Guest Day Groups & Slot Rows */
@@ -1400,7 +1422,7 @@
         compareTz: '',
         composeTitle: '',
         duration: DEFAULT_DURATION,
-        selectedDayKey: '',
+        selectedDayKeys: new Set(),
         composeSlots: new Set(), // UTC epoch minutes
         composeCopied: false,
         /* Guest state */
@@ -1421,8 +1443,12 @@
         if (parsed.mode === 'compose') {
           state.mode = 'compose';
           const days = buildNextDays(state.composeTz, 14);
-          if (!days.some(d => d.key === state.selectedDayKey)) {
-            state.selectedDayKey = days[0].key;
+          const validKeys = new Set(days.map(d => d.key));
+          for (const k of Array.from(state.selectedDayKeys)) {
+            if (!validKeys.has(k)) state.selectedDayKeys.delete(k);
+          }
+          if (state.selectedDayKeys.size === 0) {
+            state.selectedDayKeys.add(days[0].key);
           }
           document.title = 'offer times';
         } else {
@@ -1443,7 +1469,7 @@
         if (tz && isValidTimeZone(tz)) state.composeTz = tz;
         if (compareTz !== undefined) state.compareTz = compareTz;
         const days = buildNextDays(state.composeTz, 14);
-        state.selectedDayKey = days[0].key;
+        state.selectedDayKeys = new Set([days[0].key]);
         state.composeCopied = false;
         if (window.location.hash) {
           history.pushState(null, '', window.location.pathname + window.location.search);
@@ -1638,10 +1664,15 @@
       function renderCompose(appEl, bottomBarEl, bottomInnerEl) {
         const now = Date.now();
         const days = buildNextDays(state.composeTz, 14);
-        if (!days.some(d => d.key === state.selectedDayKey)) {
-          state.selectedDayKey = days[0].key;
+        const validKeys = new Set(days.map(d => d.key));
+        for (const k of Array.from(state.selectedDayKeys)) {
+          if (!validKeys.has(k)) state.selectedDayKeys.delete(k);
         }
-        const activeDay = days.find(d => d.key === state.selectedDayKey) || days[0];
+        if (state.selectedDayKeys.size === 0) {
+          state.selectedDayKeys.add(days[0].key);
+        }
+        const activeDays = days.filter(d => state.selectedDayKeys.has(d.key));
+        const primaryDay = activeDays[0] || days[0];
 
         /* Topbar */
         appEl.appendChild(buildTopbar('offer times'));
@@ -1667,8 +1698,12 @@
             onSelect: newTz => {
               state.composeTz = newTz;
               const newDays = buildNextDays(newTz, 14);
-              if (!newDays.some(d => d.key === state.selectedDayKey)) {
-                state.selectedDayKey = newDays[0].key;
+              const newValid = new Set(newDays.map(d => d.key));
+              for (const k of Array.from(state.selectedDayKeys)) {
+                if (!newValid.has(k)) state.selectedDayKeys.delete(k);
+              }
+              if (state.selectedDayKeys.size === 0) {
+                state.selectedDayKeys.add(newDays[0].key);
               }
               render();
             }
@@ -1740,16 +1775,17 @@
           daysWithSlots.add(dateKeyFromParts(getPartsInTz(min * 60000, state.composeTz)));
         }
 
-        /* Date strip (next 14 days) */
+        /* Date strip (next 14 days — multi-select) */
         const dateStrip = document.createElement('div');
         dateStrip.className = 'date-strip';
         dateStrip.setAttribute('role', 'group');
-        dateStrip.setAttribute('aria-label', 'select date');
+        dateStrip.setAttribute('aria-label', 'select dates');
         for (const day of days) {
+          const isDaySelected = state.selectedDayKeys.has(day.key);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'date-pill';
-          btn.setAttribute('aria-pressed', String(day.key === activeDay.key));
+          btn.setAttribute('aria-pressed', String(isDaySelected));
           btn.setAttribute('data-has-slots', String(daysWithSlots.has(day.key)));
           btn.setAttribute('aria-label', `${day.dow} ${day.day}`);
           btn.innerHTML =
@@ -1757,76 +1793,20 @@
             `<span class="date-pill-num">${day.day}</span>` +
             `<span class="date-pill-dot" aria-hidden="true"></span>`;
           btn.addEventListener('click', () => {
-            state.selectedDayKey = day.key;
+            if (state.selectedDayKeys.has(day.key)) {
+              if (state.selectedDayKeys.size > 1) {
+                state.selectedDayKeys.delete(day.key);
+              }
+            } else {
+              state.selectedDayKeys.add(day.key);
+            }
             render();
           });
           dateStrip.appendChild(btn);
         }
         appEl.appendChild(dateStrip);
 
-        /* Time grid: 07:00 to 23:30 in 30-min steps */
-        const grid = document.createElement('div');
-        grid.className = 'time-grid';
-        grid.setAttribute('role', 'group');
-        grid.setAttribute('aria-label', 'select times');
-
-        for (let h = 7; h <= 23; h++) {
-          for (const m of [0, 30]) {
-            const slotMs = zonedWallTimeToUtcMs(
-              activeDay.year,
-              activeDay.month,
-              activeDay.day,
-              h,
-              m,
-              state.composeTz
-            );
-            const slotMin = Math.floor(slotMs / 60000);
-            const isPast = slotMs <= now;
-            const isSelected = state.composeSlots.has(slotMin);
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'time-cell';
-            btn.disabled = isPast && !isSelected;
-            btn.setAttribute('aria-pressed', String(isSelected));
-
-            const mainTime = formatSingleTime(slotMs, state.composeTz);
-            let subHtml = '';
-            let isOvernight = false;
-
-            if (state.compareTz) {
-              const cmpParts = getPartsInTz(slotMs, state.compareTz);
-              isOvernight = cmpParts.hour >= 23 || cmpParts.hour < 7;
-              const cmpTime = formatSingleTime(slotMs, state.compareTz);
-              const cmpDateKey = dateKeyFromParts(cmpParts);
-              const prefix = cmpDateKey !== activeDay.key ? `${cmpParts.weekday.toLowerCase()} ` : '';
-              subHtml = `<span class="time-cell-sub">${escapeHtml(prefix + cmpTime)}</span>`;
-            }
-
-            if (isOvernight) {
-              btn.setAttribute('data-overnight', 'true');
-            }
-
-            btn.innerHTML =
-              `<span class="time-cell-main">${escapeHtml(mainTime)}</span>` +
-              subHtml +
-              `<span class="time-cell-dot" aria-hidden="true"></span>`;
-
-            btn.addEventListener('click', () => {
-              if (state.composeSlots.has(slotMin)) {
-                state.composeSlots.delete(slotMin);
-              } else {
-                state.composeSlots.add(slotMin);
-              }
-              state.composeCopied = false;
-              render();
-            });
-            grid.appendChild(btn);
-          }
-        }
-        appEl.appendChild(grid);
-
-        /* Selected chips */
+        /* Selected chips (shown above time grid so multi-date slots stay visible) */
         const sortedSelected = Array.from(state.composeSlots).sort((a, b) => a - b);
         if (sortedSelected.length > 0) {
           const chipsWrap = document.createElement('div');
@@ -1846,8 +1826,97 @@
             });
             chipsWrap.appendChild(chip);
           }
+          if (sortedSelected.length >= 2) {
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'chip chip--clear';
+            clearBtn.textContent = 'clear';
+            clearBtn.setAttribute('aria-label', 'clear all selected slots');
+            clearBtn.addEventListener('click', () => {
+              state.composeSlots.clear();
+              state.composeCopied = false;
+              render();
+            });
+            chipsWrap.appendChild(clearBtn);
+          }
           appEl.appendChild(chipsWrap);
         }
+
+        /* Time grid: 07:00 to 23:30 in 30-min steps (applies to all selected dates) */
+        const grid = document.createElement('div');
+        grid.className = 'time-grid';
+        grid.setAttribute('role', 'group');
+        grid.setAttribute('aria-label', 'select times');
+
+        for (let h = 7; h <= 23; h++) {
+          for (const m of [0, 30]) {
+            const candidates = activeDays.map(day => {
+              const slotMs = zonedWallTimeToUtcMs(
+                day.year,
+                day.month,
+                day.day,
+                h,
+                m,
+                state.composeTz
+              );
+              const slotMin = Math.floor(slotMs / 60000);
+              return { day, slotMs, slotMin, isPast: slotMs <= now, isSelected: state.composeSlots.has(slotMin) };
+            });
+
+            const actionable = candidates.filter(c => !c.isPast || c.isSelected);
+            const selectedCount = actionable.filter(c => c.isSelected).length;
+            const allDisabled = actionable.length === 0;
+            const allSelected = !allDisabled && selectedCount === actionable.length;
+            const someSelected = !allDisabled && selectedCount > 0 && selectedCount < actionable.length;
+
+            const refCandidate = actionable[0] || candidates[0];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'time-cell';
+            btn.disabled = allDisabled;
+            btn.setAttribute('aria-pressed', allSelected ? 'true' : (someSelected ? 'mixed' : 'false'));
+
+            const mainTime = formatSingleTime(refCandidate.slotMs, state.composeTz);
+            let subHtml = '';
+            let isOvernight = false;
+
+            if (state.compareTz) {
+              const cmpParts = getPartsInTz(refCandidate.slotMs, state.compareTz);
+              isOvernight = cmpParts.hour >= 23 || cmpParts.hour < 7;
+              const cmpTime = formatSingleTime(refCandidate.slotMs, state.compareTz);
+              const cmpDateKey = dateKeyFromParts(cmpParts);
+              const prefix = (activeDays.length === 1 && cmpDateKey !== primaryDay.key)
+                ? `${cmpParts.weekday.toLowerCase()} `
+                : '';
+              subHtml = `<span class="time-cell-sub">${escapeHtml(prefix + cmpTime)}</span>`;
+            }
+
+            if (isOvernight) {
+              btn.setAttribute('data-overnight', 'true');
+            }
+
+            btn.innerHTML =
+              `<span class="time-cell-main">${escapeHtml(mainTime)}</span>` +
+              subHtml +
+              `<span class="time-cell-dot" aria-hidden="true"></span>`;
+
+            btn.addEventListener('click', () => {
+              if (allSelected) {
+                for (const c of actionable) {
+                  state.composeSlots.delete(c.slotMin);
+                }
+              } else {
+                for (const c of actionable) {
+                  if (!c.isPast) state.composeSlots.add(c.slotMin);
+                }
+              }
+              state.composeCopied = false;
+              render();
+            });
+            grid.appendChild(btn);
+          }
+        }
+        appEl.appendChild(grid);
 
         /* Fixed Bottom Bar */
         bottomBarEl.hidden = false;
